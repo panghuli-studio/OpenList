@@ -1,0 +1,17 @@
+{
+  "title": "OpenList",
+  "description": "Panghuli Studio fork · OpenListTeam/OpenList",
+  "navigation": {
+    "Overview": "#overview",
+    "Issues": "https://github.com/panghuli-studio/OpenList/issues",
+    "Support": "#support"
+  },
+  "private": false,
+  "badges": [
+    {
+      "label": "Upstream",
+      "image": "https://img.shields.io/badge/upstream-OpenListTeam%2FOpenList-8b5cf6?style=flat-square",
+      "url": "https://github.com/OpenListTeam/OpenList"
+    }
+  ]
+}
