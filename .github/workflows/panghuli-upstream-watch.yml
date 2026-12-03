@@ -1,4 +1,4 @@
-# Daily sync with upstream OpenListTeam/OpenList.
+# Weekly sync with upstream OpenListTeam/OpenList.
 # Branch rule: `main` only mirrors upstream; `dev` is protected, is what releases are built
 # from, and takes upstream changes through a PR. So this job
 #   1. fast-forwards our `main` to upstream `main` and copies upstream release tags (the
@@ -10,7 +10,7 @@ name: panghuli upstream watch
 
 on:
   schedule:
-    - cron: "23 1 * * *"
+    - cron: "23 1 * * 1"
   workflow_dispatch:
 
 permissions:
