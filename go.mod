@@ -10,7 +10,7 @@ require (
 	github.com/KarpelesLab/reflink v1.0.2
 	github.com/KirCute/zip v1.0.1
 	github.com/OpenListTeam/go-cache v0.1.0
-	github.com/OpenListTeam/gofakes3 v0.8.2
+	github.com/OpenListTeam/gofakes3 v0.8.3
 	github.com/OpenListTeam/sftpd-openlist v1.0.1
 	github.com/OpenListTeam/tache v0.2.2
 	github.com/OpenListTeam/times v0.1.0
@@ -341,4 +341,4 @@ replace github.com/KarpelesLab/reflink => github.com/OpenListTeam/reflink v0.0.0
 // panghuli-studio fork of gofakes3 with S3 compatibility fixes. When upstream bumps
 // gofakes3, rebase the fork onto that version and tag it; otherwise this replace silently
 // keeps the old version.
-replace github.com/OpenListTeam/gofakes3 => github.com/panghuli-studio/gofakes3 v0.8.2-panghuli.1
+replace github.com/OpenListTeam/gofakes3 => github.com/panghuli-studio/gofakes3 v0.8.3-panghuli.1
