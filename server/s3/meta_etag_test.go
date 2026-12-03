@@ -56,6 +56,53 @@ func statusCode(err error) int {
 	return 0
 }
 
+func TestConditionalRequestsForSingleAndDoubleDigitDays(t *testing.T) {
+	s := newE2ES3(t, "Local")
+	for _, day := range []int{1, 3, 9, 10, 31} {
+		modified := time.Date(2026, time.December, day, 12, 0, 0, 0, time.UTC)
+		key := modified.Format("02") + ".txt"
+		file := filepath.Join(s.localRoot, key)
+		if err := os.WriteFile(file, []byte("dated object"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(file, modified, modified); err != nil {
+			t.Fatal(err)
+		}
+		for _, method := range []string{http.MethodGet, http.MethodHead} {
+			for _, condition := range []struct {
+				header string
+				date   string
+				status int
+			}{
+				{"", "", http.StatusOK},
+				{"If-Modified-Since", modified.Add(time.Hour).Format(http.TimeFormat), http.StatusNotModified},
+				{"If-Unmodified-Since", modified.Add(-time.Hour).Format(http.TimeFormat), http.StatusPreconditionFailed},
+			} {
+				t.Run(key+"/"+method+"/"+condition.header, func(t *testing.T) {
+					req, err := http.NewRequest(method, s.url+"/"+s.bucket+"/"+key, nil)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if condition.header != "" {
+						req.Header.Set(condition.header, condition.date)
+					}
+					resp, err := http.DefaultClient.Do(req)
+					if err != nil {
+						t.Fatal(err)
+					}
+					defer resp.Body.Close()
+					if resp.StatusCode != condition.status {
+						t.Fatalf("status %d, want %d", resp.StatusCode, condition.status)
+					}
+					if condition.header == "" && resp.Header.Get("Last-Modified") != modified.Format(http.TimeFormat) {
+						t.Fatalf("Last-Modified = %q, want %q", resp.Header.Get("Last-Modified"), modified.Format(http.TimeFormat))
+					}
+				})
+			}
+		}
+	}
+}
+
 func TestETagIsContentMD5AcrossOperations(t *testing.T) {
 	s := newE2ES3(t, "Local")
 	const body = "pgbackrest backup.info contents"
