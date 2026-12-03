@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"hash"
 	"io"
+	"net/http"
 	"path"
 	"strings"
 	"sync"
@@ -32,7 +33,7 @@ import (
 
 var (
 	emptyPrefix = &gofakes3.Prefix{}
-	timeFormat  = "Mon, 2 Jan 2006 15:04:05 GMT"
+	timeFormat  = http.TimeFormat
 )
 
 // s3Backend implements the gofakes3.Backend interface to make an S3
