@@ -2,8 +2,45 @@ package _115_open
 
 import (
 	"encoding/json"
+	"net/url"
 	"strconv"
+	"time"
+
+	log "github.com/sirupsen/logrus"
+	"resty.dev/v3"
 )
+
+// Limits for one 115 Open API call. File data goes to OSS through another client, so
+// these never cover an upload. Whole WebDAV requests, each making one or more calls,
+// usually took under 7 s on home-lab-test and at most 22 s; without a limit a stalled
+// connection held a WebDAV GET until the client gave up after 10 min.
+var (
+	apiTimeout               = 120 * time.Second
+	apiResponseHeaderTimeout = 60 * time.Second
+)
+
+func newAPIClient() *resty.Client {
+	rc := resty.NewWithTransportSettings(&resty.TransportSettings{
+		ResponseHeaderTimeout: apiResponseHeaderTimeout,
+	})
+	// http.Client.Timeout instead of resty's SetTimeout: resty drops its own timeout
+	// when the request context already has a deadline.
+	rc.Client().Timeout = apiTimeout
+	rc.OnError(func(req *resty.Request, err error) {
+		log.Warnf("115 open: %s %s failed after %s: %v",
+			req.Method, apiEndpoint(req.URL), time.Since(req.Time).Round(time.Millisecond), err)
+	})
+	return rc
+}
+
+// apiEndpoint drops the query, which can carry file and folder IDs, from a request URL.
+func apiEndpoint(rawURL string) string {
+	u, err := url.Parse(rawURL)
+	if err != nil {
+		return rawURL
+	}
+	return u.Scheme + "://" + u.Host + u.Path
+}
 
 func ParseInt64(v json.Number) (int64, error) {
 	i, err := v.Int64()
