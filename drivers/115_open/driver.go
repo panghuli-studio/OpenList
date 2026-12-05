@@ -21,6 +21,7 @@ import (
 	"github.com/OpenListTeam/OpenList/v4/internal/stream"
 	"github.com/OpenListTeam/OpenList/v4/pkg/http_range"
 	"github.com/OpenListTeam/OpenList/v4/pkg/utils"
+	log "github.com/sirupsen/logrus"
 	"golang.org/x/time/rate"
 )
 
@@ -66,7 +67,8 @@ func (d *Open115) Init(ctx context.Context) error {
 	if d.Addition.AccessToken == "" && d.Addition.RefreshToken == "" {
 		return errors.New("access token or refresh token is required")
 	}
-	d.client = sdk.New(sdk.WithRefreshToken(d.Addition.RefreshToken),
+	d.client = sdk.New(sdk.WithRestyClient(newAPIClient()),
+		sdk.WithRefreshToken(d.Addition.RefreshToken),
 		sdk.WithAccessToken(d.Addition.AccessToken),
 		sdk.WithOnRefreshToken(d.onTokenRefreshed))
 	if flags.Debug || flags.Dev {
@@ -147,6 +149,13 @@ func (d *Open115) List(ctx context.Context, dir model.Obj, args model.ListArgs) 
 		})
 		if err != nil {
 			return nil, err
+		}
+		// 115 can report a count larger than the entries it returns (seen right after an
+		// upload); every later page is then empty and paging would never end.
+		if len(resp.Data) == 0 && len(res) < int(resp.Count) {
+			log.Warnf("115 open: %s cid=%s returned no entries at offset %d, count %d, listed %d",
+				apiEndpoint(sdk.ApiFsGetFiles), dir.GetID(), offset, resp.Count, len(res))
+			return nil, fmt.Errorf("115 open: listing %s stopped at offset %d of %d entries", dir.GetID(), offset, resp.Count)
 		}
 		res = append(res, utils.MustSliceConvert(resp.Data, func(src sdk.GetFilesResp_File) model.Obj {
 			obj := Obj(src)
