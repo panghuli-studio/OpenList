@@ -11,12 +11,12 @@ import (
 )
 
 // Limits for one 115 Open API call. File data goes to OSS through another client, so
-// these never cover an upload. Normal calls finish in a few seconds (whole WebDAV
-// requests that make several of them took at most 7.2 s on home-lab-test); without a
-// limit a stalled connection held a WebDAV GET until the client gave up after 10 min.
+// these never cover an upload. Whole WebDAV requests, each making one or more calls,
+// usually took under 7 s on home-lab-test and at most 22 s; without a limit a stalled
+// connection held a WebDAV GET until the client gave up after 10 min.
 var (
-	apiTimeout               = 60 * time.Second
-	apiResponseHeaderTimeout = 30 * time.Second
+	apiTimeout               = 120 * time.Second
+	apiResponseHeaderTimeout = 60 * time.Second
 )
 
 func newAPIClient() *resty.Client {
