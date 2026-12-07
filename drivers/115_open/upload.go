@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"io"
+	"strings"
 	"time"
 
 	sdk "github.com/OpenListTeam/115-sdk-go"
@@ -15,6 +16,7 @@ import (
 	"github.com/OpenListTeam/OpenList/v4/pkg/utils"
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
 	"github.com/avast/retry-go"
+	log "github.com/sirupsen/logrus"
 )
 
 func calPartSize(fileSize int64) int64 {
@@ -192,4 +194,37 @@ func (d *Open115) multpartUpload(ctx context.Context, stream model.FileStreamer,
 	}
 
 	return nil
+}
+
+func isCallbackFailed(err error) bool {
+	var serviceErr oss.ServiceError
+	return errors.As(err, &serviceErr) && serviceErr.Code == "CallbackFailed"
+}
+
+// confirmUploaded decides a CallbackFailed upload by what 115 lists. OSS answers
+// CallbackFailed ("OSS can not connect to your callbackUrl") when its call to 115's upload
+// callback fails, yet 115 has registered the complete file in every case observed. Reporting
+// that as a failed upload makes WebDAV clients fail, or delete and upload again, a file that
+// is already stored.
+func (d *Open115) confirmUploaded(ctx context.Context, dstDir model.Obj, name string, size int64, sha1 string, uploadErr error) error {
+	for attempt := 0; ; attempt++ {
+		files, err := d.List(ctx, dstDir, model.ListArgs{})
+		if err == nil {
+			for _, f := range files {
+				if !f.IsDir() && f.GetName() == name && f.GetSize() == size &&
+					strings.EqualFold(f.GetHash().GetHash(utils.SHA1), sha1) {
+					log.Warnf("115 open: %s: %v, but 115 lists the file with the uploaded sha1; treating the upload as done", name, uploadErr)
+					return nil
+				}
+			}
+		}
+		if attempt >= len(parentListRetryDelays) {
+			return uploadErr
+		}
+		select {
+		case <-ctx.Done():
+			return uploadErr
+		case <-time.After(parentListRetryDelays[attempt]):
+		}
+	}
 }
