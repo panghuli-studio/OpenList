@@ -518,10 +518,10 @@ func (d *Open115) upload(ctx context.Context, dstDir model.Obj, file model.FileS
 	}
 	// 4. upload
 	err = d.multpartUpload(ctx, file, up, tokenResp, resp)
-	if err != nil {
-		return err
+	if isCallbackFailed(err) {
+		return d.confirmUploaded(ctx, dstDir, file.GetName(), file.GetSize(), sha1, err)
 	}
-	return nil
+	return err
 }
 
 func (d *Open115) OfflineDownload(ctx context.Context, uris []string, dstDir model.Obj) ([]string, error) {

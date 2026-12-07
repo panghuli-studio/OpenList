@@ -16,5 +16,6 @@ CI、发布、upstream-watch 相关提交（#1、#10、#11）不在此列。
 | #9 | gofakes3 换成 `panghuli-studio/gofakes3` `v0.8.3-panghuli.1`：CreateMultipartUpload 根元素改为 `InitiateMultipartUploadResult` | 修复（依赖） | 未修：gofakes3 v0.8.3 只更新了 `ca-certificates.crt`。OpenListTeam/gofakes3 关闭了 issue，不提上游；修复分支在 `panghuli-studio/gofakes3` 的 `upstream-pr/initiate-multipart-upload-result`。上游修好并升级前保留 go.mod 里的 replace |
 | #18 | S3 `Last-Modified` 的日期补零，保证每月 1–9 日的 GET/HEAD 日期条件生效 | 修复 | 上游仍使用单数字日期格式；仅本 fork，不提上游；同步时核对 `server/s3/backend.go` |
 | #21 | 115 Open API 调用加 60 s 响应头 / 120 s 总超时并记录失败的端点和耗时；`List` 遇到 count 之前的空页报错，不再无限翻页 | 修复 | 上游 `drivers/115_open` 同样没有超时和空页保护；仅本 fork，不提上游；同步时核对 `drivers/115_open/util.go`、`driver.go` 的 `List` |
+| #22 | 115 Open 上传遇到 OSS `CallbackFailed` 时按目录列表确认：115 已列出同名、同大小、同 sha1 的文件就算上传成功，不再回 500 | 修复 | 上游 `drivers/115_open` 把 `CallbackFailed` 直接当失败；仅本 fork，不提上游；同步时核对 `drivers/115_open/upload.go` 的 `confirmUploaded` |
 
 2026-11-25 决定这几项不向上游提 issue 或 PR（当时 `gh issue create` 被 GitHub 拒绝，原因未查明）。修复分支保留在 fork 上；同步上游时检查上游是否已自行修复，修了就丢掉对应补丁。
